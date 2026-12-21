@@ -6,11 +6,18 @@ MAX_TOTAL_DKK = 22_000
 # Wenn ein Inserat keine Nebenkosten (forbrug/aconto) nennt, wird dieser Betrag geschätzt
 EST_UTILITIES_DKK = 1_200
 MIN_ROOMS = 2
-MIN_M2 = 45
+MIN_M2 = 60          # hart; größer gibt Punkte (Rouven, 21.12.2026)
 
-# Gewünschter Einzug: Feb./März 2027, Aufenthalt ca. 18 Monate
-MOVE_IN_IDEAL = (date(2027, 2, 1), date(2027, 3, 31))
-MOVE_IN_OK = (date(2027, 1, 1), date(2027, 4, 30))
+# Einzug: Start 1.3.2027, 15.2.–15.3. ideal; außerhalb 1.2.–31.3. fliegt raus (Rouven, 21.12.2026)
+MOVE_IN_IDEAL = (date(2027, 2, 15), date(2027, 3, 15))
+MOVE_IN_OK = (date(2027, 2, 1), date(2027, 3, 31))
+# Wird angenommen, wenn ein Inserat kein Einzugsdatum nennt (für die Berechnung des Mietendes)
+MOVE_IN_ASSUMED = date(2027, 3, 1)
+
+# Mietende: bestenfalls Aug. 2028, halbwegs flexibel
+LEASE_END_OK = (date(2028, 6, 1), date(2028, 12, 31))
+# Längste Zeit, die man nicht kündigen darf ("uopsigelig"), ohne Abzug
+MAX_NON_CANCEL_MONTHS = 18
 
 # Postleitzahlen, die "nicht zu weit draußen" sind, mit Lage-Punkten (Beispiele, flexibel)
 def _zips():
