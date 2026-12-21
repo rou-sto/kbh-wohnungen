@@ -1,0 +1,4 @@
+docs/data.local.json
+__pycache__/
+*.pyc
+docs/data.enc

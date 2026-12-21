@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow, noarchive">
+<meta name="referrer" content="no-referrer">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="KBH Wohnungen">
+<meta name="theme-color" content="#f6f4ef">
+<link rel="apple-touch-icon" href="icon.png">
+<title>KBH Wohnungen</title>
+<style>
+  :root{
+    --bg:#f6f4ef; --card:#fff; --ink:#1d1d1b; --muted:#6c6a64; --line:#e6e2d9;
+    --accent:#2f5d50; --accent-soft:#e3ede9; --warn:#9a5b13; --warn-soft:#f7ecdc; --new:#b23a48;
+    --radius:14px;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{ --bg:#141413; --card:#1f1f1d; --ink:#f1efe8; --muted:#a19e95; --line:#33322e;
+      --accent:#8cc5b1; --accent-soft:#233430; --warn:#e3b27a; --warn-soft:#3a2d1d; --new:#ef7c8a; }
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;background:var(--bg);color:var(--ink);
+    font:16px/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,sans-serif;
+    -webkit-text-size-adjust:100%}
+  header{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 92%,transparent);
+    backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
+    padding:calc(env(safe-area-inset-top) + 12px) 16px 10px;border-bottom:1px solid var(--line)}
+  h1{font-size:20px;margin:0;letter-spacing:-.01em}
+  .meta{color:var(--muted);font-size:13px;margin-top:2px}
+  .chips{display:flex;gap:8px;overflow-x:auto;padding:10px 0 2px;scrollbar-width:none}
+  .chips::-webkit-scrollbar{display:none}
+  .chip{flex:none;border:1px solid var(--line);background:var(--card);color:var(--ink);
+    border-radius:999px;padding:6px 12px;font-size:14px;cursor:pointer}
+  .chip[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:var(--bg)}
+  select.chip{appearance:none;-webkit-appearance:none;padding-right:12px}
+  main{padding:12px 12px calc(env(safe-area-inset-bottom) + 24px);max-width:760px;margin:0 auto}
+  .list{display:grid;gap:12px}
+  @media (min-width:700px){ .list{grid-template-columns:1fr 1fr} }
+  .card{background:var(--card);border-radius:var(--radius);overflow:hidden;border:1px solid var(--line);
+    display:flex;flex-direction:column}
+  .img{position:relative;aspect-ratio:16/9;background:var(--line) center/cover no-repeat}
+  .score{position:absolute;left:10px;top:10px;background:var(--card);color:var(--ink);
+    border-radius:999px;padding:3px 10px;font-weight:600;font-size:14px}
+  .newb{position:absolute;right:10px;top:10px;background:var(--new);color:#fff;border-radius:999px;
+    padding:3px 9px;font-size:12px;font-weight:600;letter-spacing:.03em}
+  .body{padding:12px 14px 14px;display:flex;flex-direction:column;gap:8px}
+  .price{font-size:20px;font-weight:650;letter-spacing:-.01em}
+  .price small{font-size:14px;color:var(--muted);font-weight:400}
+  .addr{color:var(--muted);font-size:14px}
+  .tags{display:flex;flex-wrap:wrap;gap:6px}
+  .tag{font-size:13px;padding:3px 8px;border-radius:8px;background:var(--accent-soft);color:var(--accent)}
+  .tag.plain{background:transparent;border:1px solid var(--line);color:var(--muted)}
+  .tag.warn{background:var(--warn-soft);color:var(--warn)}
+  .desc{font-size:14px;color:var(--muted);display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+  .desc.open{-webkit-line-clamp:unset}
+  .row{display:flex;gap:8px;align-items:center;margin-top:2px}
+  .btn{flex:1;text-align:center;text-decoration:none;border-radius:10px;padding:9px 10px;font-size:15px;
+    border:1px solid var(--line);color:var(--ink);background:transparent;cursor:pointer}
+  .btn.primary{background:var(--accent);color:var(--bg);border-color:var(--accent)}
+  .btn.icon{flex:none;width:44px;padding:9px 0}
+  .btn[aria-pressed=true]{background:var(--warn-soft);border-color:var(--warn-soft);color:var(--warn)}
+  .src{font-size:12px;color:var(--muted)}
+  .empty{color:var(--muted);text-align:center;padding:40px 10px}
+  .more{display:block;margin:16px auto 0;padding:10px 18px}
+  #lock{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px}
+  #lock form{width:100%;max-width:340px;display:flex;flex-direction:column;gap:12px}
+  #lock input{font-size:17px;padding:12px 14px;border-radius:12px;border:1px solid var(--line);
+    background:var(--card);color:var(--ink)}
+  #lock p{color:var(--muted);margin:0;font-size:14px}
+  .err{color:var(--new);font-size:14px;min-height:1.2em}
+  details.info{margin-top:18px;color:var(--muted);font-size:13px}
+  details.info summary{cursor:pointer}
+  .hidden{display:none!important}
+</style>
+</head>
+<body>
+
+<section id="lock">
+  <form id="lockForm" autocomplete="on">
+    <h1>KBH Wohnungen</h1>
+    <p>Private Übersicht. Bitte Passwort eingeben.</p>
+    <input id="pw" type="password" autocomplete="current-password" placeholder="Passwort" required>
+    <button class="btn primary" type="submit">Öffnen</button>
+    <div class="err" id="err"></div>
+  </form>
+</section>
+
+<div id="app" class="hidden">
+  <header>
+    <h1>KBH Wohnungen</h1>
+    <div class="meta" id="meta"></div>
+    <div class="chips" id="chips">
+      <button class="chip" data-f="furnished" aria-pressed="false">möbliert</button>
+      <button class="chip" data-f="balcony" aria-pressed="false">Balkon</button>
+      <button class="chip" data-f="fresh" aria-pressed="false">neu (48 h)</button>
+      <button class="chip" data-f="saved" aria-pressed="false">gemerkt</button>
+      <button class="chip" data-f="hidden" aria-pressed="false">ausgeblendet</button>
+      <select class="chip" id="sort" aria-label="Sortierung">
+        <option value="score">Beste zuerst</option>
+        <option value="price">Günstigste zuerst</option>
+        <option value="new">Neueste zuerst</option>
+      </select>
+    </div>
+  </header>
+  <main>
+    <div class="list" id="list"></div>
+    <button class="btn more hidden" id="more">Mehr anzeigen</button>
+    <details class="info">
+      <summary>Wie wird bewertet?</summary>
+      <p>Gefiltert: max. 22.000 DKK (2.950 €) inkl. Nebenkosten, mind. 2 Zimmer, kein Erdgeschoss,
+      keine WG/Studentenwohnung, Lage innerhalb Kopenhagen/Frederiksberg. Fehlen Nebenkosten im Inserat,
+      werden 1.200 DKK geschätzt (Preis mit *).</p>
+      <p>Punkte: Stockwerk und Begriffe wie „lys“, „sydvendt“, „udsigt“ (Annäherung an „hell“),
+      möbliert, Balkon, Größe, Lage, Einzug Feb./März 2027, unbefristete Miete.
+      „Hell“ kann die Seite nicht sicher erkennen, die Rangliste ist eine Vorauswahl.</p>
+      <p>Quellen: EDC (inkl. Inserate von Boligportal) und Lejebolig. Aktualisierung mehrmals täglich.</p>
+      <div id="log"></div>
+    </details>
+  </main>
+</div>
+
+<script>
+const DKK_PER_EUR = 7.46;
+const PAGE = 24;
+const LS = { pw:'kbh.pw', saved:'kbh.saved', hidden:'kbh.hidden' };
+let DATA = null, shown = PAGE;
+const filters = { furnished:false, balcony:false, fresh:false, saved:false, hidden:false };
+const saved = new Set(JSON.parse(localStorage.getItem(LS.saved) || '[]'));
+const hidden = new Set(JSON.parse(localStorage.getItem(LS.hidden) || '[]'));
+
+const b64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+async function decrypt(blob, pw){
+  const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(pw), 'PBKDF2', false, ['deriveKey']);
+  const key = await crypto.subtle.deriveKey(
+    {name:'PBKDF2', salt:b64(blob.salt), iterations:blob.iter, hash:'SHA-256'},
+    base, {name:'AES-GCM', length:256}, false, ['decrypt']);
+  const pt = await crypto.subtle.decrypt({name:'AES-GCM', iv:b64(blob.iv)}, key, b64(blob.ct));
+  return JSON.parse(new TextDecoder().decode(pt));
+}
+async function load(pw){
+  const r = await fetch('data.enc?t=' + Date.now(), {cache:'no-store'});
+  if(!r.ok) throw new Error('Daten nicht gefunden');
+  return decrypt(await r.json(), pw);
+}
+
+const fmt = n => n == null ? '–' : n.toLocaleString('de-DE');
+const eur = dkk => fmt(Math.round(dkk / DKK_PER_EUR / 10) * 10);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function ago(iso){
+  const m = Math.round((Date.now() - new Date(iso)) / 60000);
+  if(m < 60) return `vor ${m} Min.`;
+  const h = Math.round(m / 60); if(h < 36) return `vor ${h} Std.`;
+  return `vor ${Math.round(h/24)} Tagen`;
+}
+function dateDe(iso){ if(!iso) return null; const [y,m,d] = iso.split('-'); return `${+d}.${+m}.${y}`; }
+
+function card(x){
+  const tags = [];
+  if(x.area) tags.push(`<span class="tag plain">${esc(x.area)}</span>`);
+  tags.push(`<span class="tag plain">${x.rooms ?? '?'} Zi · ${x.m2 ?? '?'} m²</span>`);
+  if(x.floor && /^\d+$/.test(x.floor)) tags.push(`<span class="tag">${x.floor}. Stock</span>`);
+  if(x.furnished) tags.push(`<span class="tag">möbliert</span>`);
+  if(x.balcony) tags.push(`<span class="tag">Balkon</span>`);
+  if((x.reasons||[]).includes('Text: hell/Ausblick')) tags.push(`<span class="tag">hell lt. Text</span>`);
+  if(x.available) tags.push(`<span class="tag plain">frei ab ${dateDe(x.available)}</span>`);
+  if(x.period) tags.push(`<span class="tag plain">${esc(x.period)}</span>`);
+  (x.warnings||[]).filter(w => w !== 'Nebenkosten geschätzt').forEach(w => tags.push(`<span class="tag warn">${esc(w)}</span>`));
+  const isSaved = saved.has(x.id), isHidden = hidden.has(x.id);
+  return `<article class="card" data-id="${esc(x.id)}">
+    <a class="img" href="${esc(x.url)}" target="_blank" rel="noopener noreferrer"
+       style="background-image:url('${esc(x.image || '')}')">
+      <span class="score">${x.score}</span>${x.new ? '<span class="newb">NEU</span>' : ''}
+    </a>
+    <div class="body">
+      <div class="price">${eur(x.total)} € <small>(${fmt(x.total)} DKK) inkl. NK${x.utilities_estimated ? '*' : ''}</small></div>
+      <div class="addr">${esc((x.address || x.title || '').trim())}${x.zip ? ', ' + esc(x.zip) : ''}</div>
+      <div class="tags">${tags.join('')}</div>
+      ${x.description ? `<div class="desc">${esc(x.description)}</div>` : ''}
+      <div class="row">
+        <a class="btn primary" href="${esc(x.url)}" target="_blank" rel="noopener noreferrer">Inserat öffnen</a>
+        <button class="btn icon" data-act="save" aria-pressed="${isSaved}" title="Merken">${isSaved ? '★' : '☆'}</button>
+        <button class="btn icon" data-act="hide" aria-pressed="${isHidden}" title="Ausblenden">${isHidden ? '↺' : '✕'}</button>
+      </div>
+      <div class="src">${esc(x.source)} · gefunden ${ago(x.first_seen)}</div>
+    </div>
+  </article>`;
+}
+
+function visible(){
+  let r = DATA.results.slice();
+  if(filters.hidden) r = r.filter(x => hidden.has(x.id)); else r = r.filter(x => !hidden.has(x.id));
+  if(filters.saved) r = r.filter(x => saved.has(x.id));
+  if(filters.furnished) r = r.filter(x => x.furnished);
+  if(filters.balcony) r = r.filter(x => x.balcony);
+  if(filters.fresh) r = r.filter(x => x.new);
+  const s = document.getElementById('sort').value;
+  if(s === 'price') r.sort((a,b) => a.total - b.total);
+  if(s === 'new') r.sort((a,b) => new Date(b.first_seen) - new Date(a.first_seen));
+  return r;
+}
+function render(){
+  const r = visible();
+  const list = document.getElementById('list');
+  list.innerHTML = r.length ? r.slice(0, shown).map(card).join('') :
+    '<div class="empty">Keine Treffer mit diesen Filtern.</div>';
+  document.getElementById('more').classList.toggle('hidden', r.length <= shown);
+  const newCount = DATA.results.filter(x => x.new).length;
+  document.getElementById('meta').textContent =
+    `${r.length} Treffer · ${newCount} neu · Stand ${ago(DATA.updated)}`;
+}
+
+document.getElementById('chips').addEventListener('click', e => {
+  const f = e.target.dataset?.f; if(!f) return;
+  filters[f] = !filters[f]; e.target.setAttribute('aria-pressed', filters[f]); shown = PAGE; render();
+});
+document.getElementById('sort').addEventListener('change', () => { shown = PAGE; render(); });
+document.getElementById('more').addEventListener('click', () => { shown += PAGE; render(); });
+document.getElementById('list').addEventListener('click', e => {
+  const act = e.target.closest('[data-act]'); if(act){
+    const id = act.closest('.card').dataset.id;
+    if(act.dataset.act === 'save'){ saved.has(id) ? saved.delete(id) : saved.add(id);
+      localStorage.setItem(LS.saved, JSON.stringify([...saved])); }
+    if(act.dataset.act === 'hide'){ hidden.has(id) ? hidden.delete(id) : hidden.add(id);
+      localStorage.setItem(LS.hidden, JSON.stringify([...hidden])); }
+    render(); return;
+  }
+  const d = e.target.closest('.desc'); if(d) d.classList.toggle('open');
+});
+
+async function unlock(pw, silent){
+  try{
+    DATA = await load(pw);
+    localStorage.setItem(LS.pw, pw);
+    document.getElementById('lock').classList.add('hidden');
+    document.getElementById('app').classList.remove('hidden');
+    document.getElementById('log').innerHTML =
+      '<p>Letzter Lauf:</p><pre style="white-space:pre-wrap;font-size:11px">' + esc((DATA.log||[]).join('\n')) + '</pre>';
+    render();
+  }catch(err){
+    if(!silent) document.getElementById('err').textContent =
+      err.name === 'OperationError' ? 'Passwort falsch.' : 'Fehler: ' + err.message;
+    localStorage.removeItem(LS.pw);
+  }
+}
+document.getElementById('lockForm').addEventListener('submit', e => {
+  e.preventDefault(); unlock(document.getElementById('pw').value.trim());
+});
+const pre = new URLSearchParams(location.hash.slice(1)).get('k');
+if(pre){ history.replaceState(null, '', location.pathname); unlock(pre); }
+else if(localStorage.getItem(LS.pw)) unlock(localStorage.getItem(LS.pw), true);
+document.addEventListener('visibilitychange', () => {
+  if(document.visibilityState === 'visible' && DATA && localStorage.getItem(LS.pw))
+    load(localStorage.getItem(LS.pw)).then(d => { DATA = d; render(); }).catch(()=>{});
+});
+</script>
+</body>
+</html>
