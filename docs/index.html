@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="de">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -7,10 +7,10 @@
 <meta name="referrer" content="no-referrer">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="apple-mobile-web-app-title" content="KBH Wohnungen">
+<meta name="apple-mobile-web-app-title" content="CPH Apartments">
 <meta name="theme-color" content="#f6f4ef">
 <link rel="apple-touch-icon" href="icon.png">
-<title>KBH Wohnungen</title>
+<title>CPH Apartments</title>
 <style>
   :root{
     --bg:#f6f4ef; --card:#fff; --ink:#1d1d1b; --muted:#6c6a64; --line:#e6e2d9;
@@ -80,43 +80,44 @@
 
 <section id="lock">
   <form id="lockForm" autocomplete="on">
-    <h1>KBH Wohnungen</h1>
-    <p>Private Übersicht. Bitte Passwort eingeben.</p>
-    <input id="pw" type="password" autocomplete="current-password" placeholder="Passwort" required>
-    <button class="btn primary" type="submit">Öffnen</button>
+    <h1>CPH Apartments</h1>
+    <p>Private overview. Please enter the password.</p>
+    <input id="pw" type="password" autocomplete="current-password" placeholder="Password" required>
+    <button class="btn primary" type="submit">Open</button>
     <div class="err" id="err"></div>
   </form>
 </section>
 
 <div id="app" class="hidden">
   <header>
-    <h1>KBH Wohnungen</h1>
+    <h1>CPH Apartments</h1>
     <div class="meta" id="meta"></div>
     <div class="chips" id="chips">
-      <button class="chip" data-f="furnished" aria-pressed="false">möbliert</button>
-      <button class="chip" data-f="balcony" aria-pressed="false">Balkon</button>
-      <button class="chip" data-f="fresh" aria-pressed="false">neu (48 h)</button>
-      <button class="chip" data-f="saved" aria-pressed="false">gemerkt</button>
-      <button class="chip" data-f="hidden" aria-pressed="false">ausgeblendet</button>
-      <select class="chip" id="sort" aria-label="Sortierung">
-        <option value="score">Beste zuerst</option>
-        <option value="price">Günstigste zuerst</option>
-        <option value="new">Neueste zuerst</option>
+      <button class="chip" data-f="furnished" aria-pressed="false">Furnished</button>
+      <button class="chip" data-f="balcony" aria-pressed="false">Balcony</button>
+      <button class="chip" data-f="fresh" aria-pressed="false">New (48 h)</button>
+      <button class="chip" data-f="saved" aria-pressed="false">Saved</button>
+      <button class="chip" data-f="hidden" aria-pressed="false">Hidden</button>
+      <select class="chip" id="sort" aria-label="Sort">
+        <option value="score">Best match</option>
+        <option value="price">Lowest price</option>
+        <option value="new">Newest</option>
       </select>
     </div>
   </header>
   <main>
     <div class="list" id="list"></div>
-    <button class="btn more hidden" id="more">Mehr anzeigen</button>
+    <button class="btn more hidden" id="more">Show more</button>
     <details class="info">
-      <summary>Wie wird bewertet?</summary>
-      <p>Gefiltert: max. 22.000 DKK (2.950 €) inkl. Nebenkosten, mind. 2 Zimmer, kein Erdgeschoss,
-      keine WG/Studentenwohnung, Lage innerhalb Kopenhagen/Frederiksberg. Fehlen Nebenkosten im Inserat,
-      werden 1.200 DKK geschätzt (Preis mit *).</p>
-      <p>Punkte: Stockwerk und Begriffe wie „lys“, „sydvendt“, „udsigt“ (Annäherung an „hell“),
-      möbliert, Balkon, Größe, Lage, Einzug Feb./März 2027, unbefristete Miete.
-      „Hell“ kann die Seite nicht sicher erkennen, die Rangliste ist eine Vorauswahl.</p>
-      <p>Quellen: EDC (inkl. Inserate von Boligportal) und Lejebolig. Aktualisierung mehrmals täglich.</p>
+      <summary>How are listings rated?</summary>
+      <p>Filters: max. €2,950 (DKK 22,000) per month including utilities, at least 2 rooms, no ground floor,
+      no student or shared housing, within Copenhagen/Frederiksberg. If a listing does not state utilities,
+      DKK 1,200 is added as an estimate (price marked with *).</p>
+      <p>Score: floor level and words like “lys”, “sydvendt”, “udsigt” (a proxy for “bright”), furnished,
+      balcony, size, neighbourhood, move-in Feb/Mar 2027, open-ended lease.
+      The page cannot reliably detect brightness, so the ranking is a shortlist, not a verdict.</p>
+      <p>Descriptions are machine-translated from Danish (offline model, quality varies).</p>
+      <p>Sources: EDC (including Boligportal listings) and Lejebolig. Updated three times a day.</p>
       <div id="log"></div>
     </details>
   </main>
@@ -142,49 +143,50 @@ async function decrypt(blob, pw){
 }
 async function load(pw){
   const r = await fetch('data.enc?t=' + Date.now(), {cache:'no-store'});
-  if(!r.ok) throw new Error('Daten nicht gefunden');
+  if(!r.ok) throw new Error('data not found');
   return decrypt(await r.json(), pw);
 }
 
-const fmt = n => n == null ? '–' : n.toLocaleString('de-DE');
+const fmt = n => n == null ? '–' : n.toLocaleString('en-GB');
 const eur = dkk => fmt(Math.round(dkk / DKK_PER_EUR / 10) * 10);
+const ordinal = n => n + (['th','st','nd','rd'][(n%100>10&&n%100<14)?0:(n%10<4?n%10:0)] || 'th');
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function ago(iso){
   const m = Math.round((Date.now() - new Date(iso)) / 60000);
-  if(m < 60) return `vor ${m} Min.`;
-  const h = Math.round(m / 60); if(h < 36) return `vor ${h} Std.`;
-  return `vor ${Math.round(h/24)} Tagen`;
+  if(m < 60) return `${m} min ago`;
+  const h = Math.round(m / 60); if(h < 36) return `${h} h ago`;
+  return `${Math.round(h/24)} days ago`;
 }
-function dateDe(iso){ if(!iso) return null; const [y,m,d] = iso.split('-'); return `${+d}.${+m}.${y}`; }
+function dateEn(iso){ if(!iso) return null; return new Date(iso + 'T12:00:00').toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'}); }
 
 function card(x){
   const tags = [];
   if(x.area) tags.push(`<span class="tag plain">${esc(x.area)}</span>`);
-  tags.push(`<span class="tag plain">${x.rooms ?? '?'} Zi · ${x.m2 ?? '?'} m²</span>`);
-  if(x.floor && /^\d+$/.test(x.floor)) tags.push(`<span class="tag">${x.floor}. Stock</span>`);
-  if(x.furnished) tags.push(`<span class="tag">möbliert</span>`);
-  if(x.balcony) tags.push(`<span class="tag">Balkon</span>`);
-  if((x.reasons||[]).includes('Text: hell/Ausblick')) tags.push(`<span class="tag">hell lt. Text</span>`);
-  if(x.available) tags.push(`<span class="tag plain">frei ab ${dateDe(x.available)}</span>`);
+  tags.push(`<span class="tag plain">${x.rooms ?? '?'} rooms · ${x.m2 ?? '?'} m²</span>`);
+  if(x.floor && /^\d+$/.test(x.floor)) tags.push(`<span class="tag">${ordinal(+x.floor)} floor</span>`);
+  if(x.furnished) tags.push(`<span class="tag">furnished</span>`);
+  if(x.balcony) tags.push(`<span class="tag">balcony</span>`);
+  if((x.reasons||[]).includes('bright (per text)')) tags.push(`<span class="tag">bright (per text)</span>`);
+  if(x.available) tags.push(`<span class="tag plain">available ${dateEn(x.available)}</span>`);
   if(x.period) tags.push(`<span class="tag plain">${esc(x.period)}</span>`);
-  (x.warnings||[]).filter(w => w !== 'Nebenkosten geschätzt').forEach(w => tags.push(`<span class="tag warn">${esc(w)}</span>`));
+  (x.warnings||[]).filter(w => w !== 'utilities estimated').forEach(w => tags.push(`<span class="tag warn">${esc(w)}</span>`));
   const isSaved = saved.has(x.id), isHidden = hidden.has(x.id);
   return `<article class="card" data-id="${esc(x.id)}">
     <a class="img" href="${esc(x.url)}" target="_blank" rel="noopener noreferrer"
        style="background-image:url('${esc(x.image || '')}')">
-      <span class="score">${x.score}</span>${x.new ? '<span class="newb">NEU</span>' : ''}
+      <span class="score">${x.score}</span>${x.new ? '<span class="newb">NEW</span>' : ''}
     </a>
     <div class="body">
-      <div class="price">${eur(x.total)} € <small>(${fmt(x.total)} DKK) inkl. NK${x.utilities_estimated ? '*' : ''}</small></div>
+      <div class="price">€${eur(x.total)} <small>(DKK ${fmt(x.total)}) incl. utilities${x.utilities_estimated ? '*' : ''}</small></div>
       <div class="addr">${esc((x.address || x.title || '').trim())}${x.zip ? ', ' + esc(x.zip) : ''}</div>
       <div class="tags">${tags.join('')}</div>
       ${x.description ? `<div class="desc">${esc(x.description)}</div>` : ''}
       <div class="row">
-        <a class="btn primary" href="${esc(x.url)}" target="_blank" rel="noopener noreferrer">Inserat öffnen</a>
-        <button class="btn icon" data-act="save" aria-pressed="${isSaved}" title="Merken">${isSaved ? '★' : '☆'}</button>
-        <button class="btn icon" data-act="hide" aria-pressed="${isHidden}" title="Ausblenden">${isHidden ? '↺' : '✕'}</button>
+        <a class="btn primary" href="${esc(x.url)}" target="_blank" rel="noopener noreferrer">Open listing</a>
+        <button class="btn icon" data-act="save" aria-pressed="${isSaved}" title="Save">${isSaved ? '★' : '☆'}</button>
+        <button class="btn icon" data-act="hide" aria-pressed="${isHidden}" title="Hide">${isHidden ? '↺' : '✕'}</button>
       </div>
-      <div class="src">${esc(x.source)} · gefunden ${ago(x.first_seen)}</div>
+      <div class="src">${esc(x.source)} · found ${ago(x.first_seen)}</div>
     </div>
   </article>`;
 }
@@ -205,11 +207,11 @@ function render(){
   const r = visible();
   const list = document.getElementById('list');
   list.innerHTML = r.length ? r.slice(0, shown).map(card).join('') :
-    '<div class="empty">Keine Treffer mit diesen Filtern.</div>';
+    '<div class="empty">No matches with these filters.</div>';
   document.getElementById('more').classList.toggle('hidden', r.length <= shown);
   const newCount = DATA.results.filter(x => x.new).length;
   document.getElementById('meta').textContent =
-    `${r.length} Treffer · ${newCount} neu · Stand ${ago(DATA.updated)}`;
+    `${r.length} matches · ${newCount} new · updated ${ago(DATA.updated)}`;
 }
 
 document.getElementById('chips').addEventListener('click', e => {
@@ -237,11 +239,11 @@ async function unlock(pw, silent){
     document.getElementById('lock').classList.add('hidden');
     document.getElementById('app').classList.remove('hidden');
     document.getElementById('log').innerHTML =
-      '<p>Letzter Lauf:</p><pre style="white-space:pre-wrap;font-size:11px">' + esc((DATA.log||[]).join('\n')) + '</pre>';
+      '<p>Last run:</p><pre style="white-space:pre-wrap;font-size:11px">' + esc((DATA.log||[]).join('\n')) + '</pre>';
     render();
   }catch(err){
     if(!silent) document.getElementById('err').textContent =
-      err.name === 'OperationError' ? 'Passwort falsch.' : 'Fehler: ' + err.message;
+      err.name === 'OperationError' ? 'Wrong password.' : 'Error: ' + err.message;
     localStorage.removeItem(LS.pw);
   }
 }

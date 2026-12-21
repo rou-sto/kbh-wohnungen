@@ -24,7 +24,12 @@ jobs:
           python-version: "3.12"
           cache: pip
           cache-dependency-path: scraper/requirements.txt
-      - run: pip install -r scraper/requirements.txt
+      - run: pip install -r scraper/requirements.txt && pip install --no-deps "argostranslate==1.11.0"
+      - name: Übersetzungsmodell aus dem Cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/kbh-argos
+          key: argos-da-en-1.9
       - name: Letzten Stand holen (für "zuerst gesehen" und Detail-Cache)
         run: |
           git fetch --depth=1 origin gh-pages && git show origin/gh-pages:data.enc > docs/data.enc || echo "noch kein Stand"

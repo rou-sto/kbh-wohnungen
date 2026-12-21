@@ -7,6 +7,7 @@ Ohne DATA_PASSWORD wird nur docs/data.local.json geschrieben (zum Testen, nicht 
 from __future__ import annotations
 
 import base64
+import hashlib
 import html
 import json
 import os
@@ -50,7 +51,7 @@ def get(url: str, **kw) -> requests.Response | None:
     try:
         r = session.get(url, timeout=30, **kw)
     except requests.RequestException as e:
-        log(f"FEHLER {url}: {e}")
+        log(f"ERROR {url}: {e}")
         return None
     if r.status_code != 200:
         log(f"HTTP {r.status_code} {url}")
@@ -103,7 +104,7 @@ def load_previous(password: str | None) -> dict:
         if DATA_LOCAL.exists():
             return json.loads(DATA_LOCAL.read_text())
     except Exception as e:  # falsches Passwort o. Ä.: neu anfangen
-        log(f"Vorheriger Stand nicht lesbar ({e}), starte neu")
+        log(f"Previous data unreadable ({e}), starting fresh")
     return {}
 
 
@@ -138,7 +139,7 @@ def scrape_edc() -> list[dict]:
                 break
             data = next((b for b in edc_json_blocks(r.text) if "initialCases" in b), None)
             if not data:
-                log(f"EDC {slug}: keine Daten gefunden")
+                log(f"EDC {slug}: no data found")
                 break
             ic = data["initialCases"]
             pages = ic.get("totalPages") or 1
@@ -173,7 +174,7 @@ def scrape_edc() -> list[dict]:
                     "image": img,
                 }
             page_no += 1
-        log(f"EDC {slug}: bisher {len(out)} Inserate")
+        log(f"EDC {slug}: {len(out)} listings so far")
     return list(out.values())
 
 
@@ -267,7 +268,7 @@ def scrape_lejebolig() -> list[dict]:
             for c in more:
                 seen.add(c["id"])
                 out.setdefault(c["id"], c)
-        log(f"Lejebolig {slug}: {len(seen)} von {total} gelesen, gesamt {len(out)}")
+        log(f"Lejebolig {slug}: read {len(seen)} of {total}, total {len(out)}")
     return list(out.values())
 
 
@@ -339,6 +340,23 @@ def lejebolig_detail(item: dict) -> dict:
     }
 
 
+PERIODS = {"ubegrænset": "unlimited lease", "1 år og mere": "1 year+", "2 år og mere": "2 years+",
+           "under 1 år": "under 1 year", "1-2 år": "1–2 years", "2-3 år": "2–3 years",
+           "1 år": "1 year", "2 år": "2 years", "3 år": "3 years"}
+
+
+def period_en(p):
+    if not p:
+        return p
+    k = p.strip().lower()
+    if k in PERIODS:
+        return PERIODS[k]
+    k = re.sub(r"\bår\b", "years", k)
+    k = re.sub(r"\bmåneder\b|\bmdr\.?", "months", k)
+    k = k.replace(" og mere", "+").replace("min.", "min").replace("ubegrænset", "unlimited")
+    return k
+
+
 # --------------------------------------------------------------------------- Vorfilter
 
 LEJEBOLIG_AREA_OK = ("københavn", "frederiksberg", "nørrebro", "østerbro", "vesterbro", "valby",
@@ -379,15 +397,15 @@ def main() -> int:
         try:
             raw += fn()
         except Exception as e:  # eine kaputte Quelle soll den Rest nicht stoppen
-            log(f"Quelle {name} fehlgeschlagen: {e!r}")
-    log(f"Rohdaten: {len(raw)}")
+            log(f"Source {name} failed: {e!r}")
+    log(f"Raw listings: {len(raw)}")
 
     if not raw and prev_items:
-        log("Keine neuen Daten – alter Stand bleibt")
+        log("No new data, keeping previous state")
         return 1
 
     candidates = [i for i in raw if prefilter(i)]
-    log(f"Nach Vorfilter: {len(candidates)}")
+    log(f"After pre-filter: {len(candidates)}")
 
     def pre_rank(it):  # vielversprechende zuerst mit Details versorgen
         old = prev_items.get(it["id"], {})
@@ -412,7 +430,7 @@ def main() -> int:
         elif cached:
             it["detail"], it["detail_at"] = cached, old.get("detail_at")
 
-    log(f"Detailseiten geladen: {details_loaded}")
+    log(f"Detail pages loaded: {details_loaded}")
 
     results = []
     for it in candidates:
@@ -428,19 +446,48 @@ def main() -> int:
         results.append(merged)
 
     results.sort(key=lambda x: (-x["score"], x.get("total") or 99999))
-    log(f"Treffer: {len(results)}")
+    log(f"Matches: {len(results)}")
+
+    # --- Beschreibungen ins Englische (offline, mit Cache pro Inserat)
+    by_id = {it["id"]: it for it in candidates}
+    todo = []
+    for r in results:
+        da = re.sub(r"\s+", " ", re.sub(r"^\s*Kontakt udlejer\s*", "", r.get("description") or "")).strip()
+        h = hashlib.sha1(da.encode()).hexdigest()[:12]
+        old = prev_items.get(r["id"], {})
+        if old.get("desc_hash") == h and old.get("desc_en") is not None:
+            r["description"] = old["desc_en"]
+        else:
+            todo.append((r, da, h))
+        by_id[r["id"]]["desc_hash"] = h
+        r["period"] = period_en(r.get("period"))
+    if todo:
+        try:
+            from translate import translate_many
+            en = translate_many([da for _, da, _ in todo])
+            for (r, _, h), t in zip(todo, en):
+                r["description"] = t
+            log(f"Translated descriptions: {len(todo)}")
+        except Exception as e:
+            log(f"Translation failed ({e!r}), showing Danish text")
+            for r, da, _ in todo:
+                r["description"] = da
+                by_id[r["id"]]["desc_hash"] = None
+    for r in results:
+        by_id[r["id"]]["desc_en"] = r["description"]
 
     payload = {
         "updated": NOW.isoformat(),
         "criteria": {"max_total_dkk": MAX_TOTAL_DKK, "min_rooms": MIN_ROOMS,
                      "est_utilities_dkk": EST_UTILITIES_DKK},
         "results": [{k: v for k, v in r.items() if k not in ("detail_url", "subheader")} for r in results],
-        "all": [{k: it.get(k) for k in ("id", "first_seen", "detail", "detail_at")} for it in candidates],
+        "all": [{k: it.get(k) for k in ("id", "first_seen", "detail", "detail_at", "desc_hash", "desc_en")}
+                for it in candidates],
         "log": log_lines[-60:],
     }
     if password:
         DATA_ENC.write_text(json.dumps(encrypt(payload, password)))
-        log(f"geschrieben: {DATA_ENC}")
+        log(f"written: {DATA_ENC.name}")
     else:
         DATA_LOCAL.write_text(json.dumps(payload, ensure_ascii=False, indent=1))
         print(f"geschrieben: {DATA_LOCAL} (unverschlüsselt, nur lokal)")

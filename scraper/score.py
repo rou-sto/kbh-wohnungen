@@ -61,27 +61,27 @@ def evaluate(it: dict, now: datetime) -> dict:
     # --- harte Filter
     rooms, m2, rent = it.get("rooms"), it.get("m2"), it.get("rent")
     if rooms is not None and rooms < MIN_ROOMS:
-        excluded = "zu wenige Zimmer"
+        excluded = "too few rooms"
     if m2 is not None and m2 < MIN_M2:
-        excluded = excluded or "zu klein"
+        excluded = excluded or "too small"
     zip_code = str(it.get("zip") or "")
     if zip_code and zip_code not in ALLOWED_ZIPS:
-        excluded = excluded or "Lage zu weit draußen"
+        excluded = excluded or "too far out"
     if it.get("floor") == "st":
-        excluded = excluded or "Erdgeschoss/Souterrain"
+        excluded = excluded or "ground floor/basement"
     if _any(STUDENT_WORDS, low):
-        excluded = excluded or "Student/WG"
+        excluded = excluded or "student/shared"
     period = (it.get("period") or "")
     if SHORT_PERIOD.search(period):
-        excluded = excluded or "Mietdauer zu kurz"
+        excluded = excluded or "lease too short"
 
     util = it.get("utilities")
     util_estimated = util is None
     total = (rent or 0) + (util if util is not None else EST_UTILITIES_DKK)
     if rent is None:
-        excluded = excluded or "kein Preis"
+        excluded = excluded or "no price"
     elif total > MAX_TOTAL_DKK:
-        excluded = excluded or "über Budget"
+        excluded = excluded or "over budget"
 
     score = 0
     # --- Helligkeit (wichtigstes Kriterium): Stockwerk + Begriffe
@@ -89,22 +89,22 @@ def evaluate(it: dict, now: datetime) -> dict:
     if fl == "0":
         fl = "st"
     if fl == "st":
-        excluded = excluded or "Erdgeschoss"
+        excluded = excluded or "ground floor"
     if fl and str(fl).isdigit():
         f = int(fl)
         pts = 6 if f == 1 else 12 if f == 2 else 18 if f <= 5 else 20
         score += pts
-        reasons.append(f"{f}. Stock")
+        reasons.append(f"floor {f}")
     else:
-        warnings.append("Stockwerk unbekannt")
+        warnings.append("floor unknown")
     light = _any(LIGHT_WORDS, low)
     if light:
         score += min(15, 5 * len(light))
-        reasons.append("Text: hell/Ausblick")
+        reasons.append("bright (per text)")
     dark = _any(DARK_WORDS, low)
     if dark:
         score -= 12
-        warnings.append("Hinweis auf Hof/Hinterhaus")
+        warnings.append("may face courtyard")
 
     # --- möbliert (stark bevorzugt)
     furnished = it.get("furnished")
@@ -117,9 +117,9 @@ def evaluate(it: dict, now: datetime) -> dict:
             furnished = True
     if furnished:
         score += 20
-        reasons.append("möbliert")
+        reasons.append("furnished")
     elif furnished is None:
-        warnings.append("Möblierung unklar")
+        warnings.append("furnishing unclear")
 
     # --- Balkon
     balcony = it.get("balcony")
@@ -127,14 +127,14 @@ def evaluate(it: dict, now: datetime) -> dict:
         balcony = True
     if balcony:
         score += 8
-        reasons.append("Balkon/Terrasse")
+        reasons.append("balcony")
 
     # --- Größe / Arbeitsplatz
     if m2:
         score += 10 if m2 >= 80 else 7 if m2 >= 65 else 3 if m2 >= 55 else 0
     if rooms and rooms >= 3:
         score += 5
-        reasons.append(f"{rooms} Zimmer")
+        reasons.append(f"{rooms} rooms")
     if _any(WORKSPACE_WORDS, low):
         score += 3
 
@@ -146,27 +146,27 @@ def evaluate(it: dict, now: datetime) -> dict:
     if any(w in pl for w in ("ubegrænset", "unlimited", "2 år", "3 år", "24 måneder")):
         score += 5
     elif "1 år" in pl or "12 måneder" in pl:
-        warnings.append("Mietdauer evtl. nur 12 Monate")
+        warnings.append("lease may be 12 months only")
     avail = _date(it.get("available"))
     if avail:
         if MOVE_IN_IDEAL[0] <= avail <= MOVE_IN_IDEAL[1]:
             score += 10
-            reasons.append("Einzug passt")
+            reasons.append("move-in fits")
         elif MOVE_IN_OK[0] <= avail <= MOVE_IN_OK[1]:
             score += 4
         elif avail < MOVE_IN_OK[0]:
-            warnings.append("frei ab sofort/Jan.")
+            warnings.append("available now/Jan")
         else:
-            warnings.append("Einzug spät")
+            warnings.append("late move-in")
 
     # --- Budget-Puffer
     if rent:
         if total <= MAX_TOTAL_DKK - 3000:
             score += 4
     if util_estimated:
-        warnings.append("Nebenkosten geschätzt")
+        warnings.append("utilities estimated")
     if not it.get("detail_url"):
-        warnings.append("Details nur im Original-Inserat")
+        warnings.append("details in original listing only")
 
     first = it.get("first_seen")
     is_new = False
