@@ -166,9 +166,11 @@ function card(x){
   if(x.floor && /^\d+$/.test(x.floor)) tags.push(`<span class="tag">${ordinal(+x.floor)} floor</span>`);
   if(x.furnished) tags.push(`<span class="tag">furnished</span>`);
   if(x.balcony) tags.push(`<span class="tag">balcony</span>`);
+  (x.features||[]).forEach(f => tags.push(`<span class="tag">${esc(f)}</span>`));
   if((x.reasons||[]).includes('bright (per text)')) tags.push(`<span class="tag">bright (per text)</span>`);
   if(x.available) tags.push(`<span class="tag plain">available ${dateEn(x.available)}</span>`);
   if(x.period) tags.push(`<span class="tag plain">${esc(x.period)}</span>`);
+  (x.reasons||[]).filter(r => /^lease until|^open-ended/.test(r)).forEach(r => tags.push(`<span class="tag">${esc(r)}</span>`));
   (x.warnings||[]).filter(w => w !== 'utilities estimated').forEach(w => tags.push(`<span class="tag warn">${esc(w)}</span>`));
   const isSaved = saved.has(x.id), isHidden = hidden.has(x.id);
   return `<article class="card" data-id="${esc(x.id)}">

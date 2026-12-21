@@ -478,7 +478,7 @@ def main() -> int:
 
     payload = {
         "updated": NOW.isoformat(),
-        "criteria": {"max_total_dkk": MAX_TOTAL_DKK, "min_rooms": MIN_ROOMS,
+        "criteria": {"max_total_dkk": MAX_TOTAL_DKK, "min_rooms": MIN_ROOMS, "min_m2": MIN_M2,
                      "est_utilities_dkk": EST_UTILITIES_DKK},
         "results": [{k: v for k, v in r.items() if k not in ("detail_url", "subheader")} for r in results],
         "all": [{k: it.get(k) for k in ("id", "first_seen", "detail", "detail_at", "desc_hash", "desc_en")}
