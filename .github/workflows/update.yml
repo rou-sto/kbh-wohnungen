@@ -39,6 +39,11 @@ jobs:
         run: |
           test -n "$DATA_PASSWORD" || { echo "Secret DATA_PASSWORD fehlt"; exit 1; }
           python scraper/scrape.py
+      - name: Kinoprogramm abfragen (darf scheitern, Wohnungen gehen trotzdem online)
+        continue-on-error: true
+        run: |
+          git show origin/gh-pages:cinema.json > docs/cinema.json 2>/dev/null || echo "noch kein Kinoprogramm"
+          python scraper/cinema.py
       - name: Seite veröffentlichen (Branch gh-pages, ohne Verlauf)
         run: |
           cd docs
