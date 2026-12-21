@@ -232,12 +232,21 @@ def evaluate(it: dict, now: datetime) -> dict:
         furnished = True
     if furnished is None and _any(UNFURNISHED_WORDS, low):
         furnished = False
+    photo = (it.get("photo") or {}).get("verdict")
+    photo_tag = None
     if furnished:
         score += 25
         reasons.append("furnished")
     elif furnished is False:
         score -= 15
         warnings.append("unfurnished")
+    elif photo == "furnished":  # Foto-Schätzung, Test 21.12.: trifft nur ca. 6 von 10 -> wenig Punkte
+        score += 6
+        photo_tag = "looks furnished (photos)"
+        reasons.append(photo_tag)
+    elif photo == "empty":  # Test 21.12.: 7 von 7 richtig
+        score -= 12
+        warnings.append("looks unfurnished (photos)")
     else:
         warnings.append("furnishing unclear")
 
@@ -317,7 +326,7 @@ def evaluate(it: dict, now: datetime) -> dict:
         "utilities_estimated": util_estimated,
         "furnished": furnished,
         "balcony": balcony,
-        "features": [f for f in features if f != "balcony"],
+        "features": ([photo_tag] if photo_tag else []) + [f for f in features if f != "balcony"],
         "lease_end": lease["end"].isoformat() if lease["end"] else None,
         "area": area_name(zip_code),
         "reasons": reasons,
