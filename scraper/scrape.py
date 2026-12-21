@@ -25,6 +25,11 @@ from config import (
 )
 from score import evaluate
 
+try:
+    import photos
+except ImportError:  # ohne Bildmodell läuft alles wie bisher
+    photos = None
+
 ROOT = Path(__file__).resolve().parent.parent
 DATA_ENC = ROOT / "docs" / "data.enc"
 DATA_LOCAL = ROOT / "docs" / "data.local.json"
@@ -337,6 +342,7 @@ def lejebolig_detail(item: dict) -> dict:
         "utilities": util,
         "available": avail,
         "image": imgs[0] if imgs else item.get("image"),
+        "images": [i.replace("_large.jpg", "_thumb.webp") for i in imgs[:6]],
     }
 
 
@@ -385,6 +391,64 @@ def prefilter(it: dict) -> bool:
     return True
 
 
+# --------------------------------------------------------------------------- Fotos
+
+MAX_PHOTO_LISTINGS = int(os.environ.get("MAX_PHOTO_LISTINGS", "400"))
+
+
+def photo_furnished(results: list[dict], candidates: list[dict], prev_items: dict) -> None:
+    by_id = {it["id"]: it for it in candidates}
+    todo, reused = [], 0
+    for r in results:
+        urls = r.get("images") or ([r["image"]] if r.get("image") else [])
+        if not urls:
+            continue
+        key = photos.images_key(urls) if photos else None
+        old = prev_items.get(r["id"], {}).get("photo")
+        if old and old.get("key") == key:
+            r["photo"] = by_id[r["id"]]["photo"] = old
+            reused += 1
+        elif r.get("furnished") is None:
+            todo.append((r, urls, key))
+    done = 0
+    if photos and todo:
+        try:
+            img_session = requests.Session()
+            img_session.headers.update({"User-Agent": UA})
+            for r, urls, key in todo[:MAX_PHOTO_LISTINGS]:
+                res = photos.classify(urls, img_session)
+                res["key"] = key
+                r["photo"] = by_id[r["id"]]["photo"] = res
+                done += 1
+        except Exception as e:  # Modell fehlt o. Ä.: ohne Fotos weitermachen
+            log(f"Photo check failed: {e!r}")
+    log(f"Photo check: {done} new, {reused} cached, {max(0, len(todo) - done)} pending")
+    stats = {}
+    for r in results:
+        if r.get("photo") and r.get("furnished") is None:
+            v = r["photo"].get("verdict") or "unclear"
+            stats[v] = stats.get(v, 0) + 1
+            r.update(evaluate({**r["_src"], "photo": r["photo"]}, NOW))
+    log(f"Photo verdicts: {stats}")
+
+    # Kontrolle: Wie gut trifft die Foto-Schätzung, wo der Text es weiß? (nur auf Wunsch)
+    n_eval = int(os.environ.get("PHOTO_EVAL", "0") or 0)
+    if photos and n_eval:
+        known = [r for r in results if r.get("furnished") is not None and (r.get("images") or r.get("image"))]
+        known = [r for r in known if r["furnished"]][:n_eval // 2] + \
+                [r for r in known if not r["furnished"]][:n_eval // 2]
+        img_session = requests.Session()
+        img_session.headers.update({"User-Agent": UA})
+        tally = {}
+        for r in known:
+            urls = r.get("images") or [r["image"]]
+            res = photos.classify(urls, img_session)
+            k = ("text furnished" if r["furnished"] else "text unfurnished", res["verdict"] or "unclear")
+            tally[k] = tally.get(k, 0) + 1
+            log(f"EVAL {r['id']} text={r['furnished']} photo={res}")
+        log(f"Photo eval: {tally}")
+
+
 # --------------------------------------------------------------------------- Hauptablauf
 
 def main() -> int:
@@ -421,6 +485,8 @@ def main() -> int:
         it["first_seen"] = old.get("first_seen") or NOW.isoformat()
         cached = old.get("detail")
         fresh = old.get("detail_at") and NOW - datetime.fromisoformat(old["detail_at"]) < DETAIL_TTL
+        if it["id"].startswith("lb:") and "images" not in (cached or {}):
+            fresh = False  # ältere Details ohne Fotoliste einmal neu laden
         if it.get("detail_url") and (not cached or not fresh) and details_loaded < MAX_DETAILS_PER_RUN:
             fn = edc_detail if it["id"].startswith("edc:") else lejebolig_detail
             det = fn(it)
@@ -440,13 +506,19 @@ def main() -> int:
         ev = evaluate(merged, NOW)
         if ev["excluded"]:
             continue
+        src = dict(merged)
         merged.update(ev)
+        merged["_src"] = src
         merged.pop("detail", None)
         merged.pop("detail_at", None)
         results.append(merged)
 
     results.sort(key=lambda x: (-x["score"], x.get("total") or 99999))
     log(f"Matches: {len(results)}")
+
+    # --- Möbel auf den Fotos schätzen (nur wo der Text nichts sagt; Ergebnis pro Inserat gecacht)
+    photo_furnished(results, candidates, prev_items)
+    results.sort(key=lambda x: (-x["score"], x.get("total") or 99999))
 
     # --- Beschreibungen ins Englische (offline, mit Cache pro Inserat)
     by_id = {it["id"]: it for it in candidates}
@@ -480,8 +552,9 @@ def main() -> int:
         "updated": NOW.isoformat(),
         "criteria": {"max_total_dkk": MAX_TOTAL_DKK, "min_rooms": MIN_ROOMS, "min_m2": MIN_M2,
                      "est_utilities_dkk": EST_UTILITIES_DKK},
-        "results": [{k: v for k, v in r.items() if k not in ("detail_url", "subheader")} for r in results],
-        "all": [{k: it.get(k) for k in ("id", "first_seen", "detail", "detail_at", "desc_hash", "desc_en")}
+        "results": [{k: v for k, v in r.items() if k not in ("detail_url", "subheader", "_src", "images")} for r in results],
+        "all": [{k: it.get(k) for k in ("id", "first_seen", "detail", "detail_at", "desc_hash", "desc_en",
+                                         "photo")}
                 for it in candidates],
         "log": log_lines[-60:],
     }
