@@ -240,12 +240,12 @@ def evaluate(it: dict, now: datetime) -> dict:
     elif furnished is False:
         score -= 15
         warnings.append("unfurnished")
-    elif photo == "furnished":  # nur Foto-Schätzung: halbe Punkte, Text hat Vorrang
-        score += 10
+    elif photo == "furnished":  # Foto-Schätzung, Test 21.12.: trifft nur ca. 6 von 10 -> wenig Punkte
+        score += 6
         photo_tag = "looks furnished (photos)"
         reasons.append(photo_tag)
-    elif photo == "empty":
-        score -= 8
+    elif photo == "empty":  # Test 21.12.: 7 von 7 richtig
+        score -= 12
         warnings.append("looks unfurnished (photos)")
     else:
         warnings.append("furnishing unclear")
