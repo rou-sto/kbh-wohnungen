@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow, noarchive">
+<meta name="referrer" content="no-referrer">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Copenhejgen">
+<meta name="theme-color" content="#fafaf7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#111110" media="(prefers-color-scheme: dark)">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="preload" href="inter-latin.woff2" as="font" type="font/woff2" crossorigin>
+<title>Copenhejgen</title>
+<style>
+  @font-face{font-family:"Inter";font-style:normal;font-weight:300 700;font-display:swap;
+    src:url(inter-latin.woff2) format("woff2")}
+  :root{
+    --bg:#fafaf7; --ink:#111; --muted:#6b6b66; --faint:#9a9a94; --rule:#111; --hair:#d9d9d2;
+    --ph:#e6e4de; --red:#e30613;
+    --pad:20px;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{ --bg:#111110; --ink:#f2f2ee; --muted:#a3a39c; --faint:#75756f; --rule:#f2f2ee; --hair:#34342f;
+      --ph:#262623; --red:#ff4b4b; }
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;background:var(--bg);color:var(--ink);
+    font:16px/1.4 Inter,-apple-system,BlinkMacSystemFont,"Helvetica Neue",Helvetica,Arial,sans-serif;
+    font-feature-settings:"tnum" 1;-webkit-text-size-adjust:100%;-webkit-font-smoothing:antialiased}
+  button,select,input{font:inherit;color:inherit}
+  a{color:inherit}
+
+  /* Kopf */
+  .hd{padding:calc(env(safe-area-inset-top) + 40px) var(--pad) 18px;max-width:800px;margin:0 auto}
+  .eyebrow{font-size:11px;letter-spacing:.08em;text-transform:uppercase}
+  h1{font-size:42px;line-height:1;font-weight:700;letter-spacing:-.03em;margin:14px 0 0}
+  .meta{display:flex;justify-content:space-between;align-items:baseline;gap:12px;font-size:13px;color:var(--muted);margin-top:14px}
+
+  /* Filterzeile: klebt oben, scrollt seitlich */
+  .bar{position:sticky;top:0;z-index:5;background:var(--bg);border-top:1px solid var(--rule);border-bottom:1px solid var(--rule);
+  }
+  .chips{display:flex;align-items:center;gap:18px;overflow-x:auto;white-space:nowrap;scrollbar-width:none;
+    padding:12px var(--pad);max-width:800px;margin:0 auto}
+  .chips::-webkit-scrollbar{display:none}
+  .chip{flex:none;border:0;background:none;padding:2px 0;font-size:14px;color:var(--faint);cursor:pointer}
+  .chip[aria-pressed=true]{color:var(--red);text-decoration:underline;text-underline-offset:5px;text-decoration-thickness:1.5px}
+  .sortwrap{flex:none;position:relative}
+  select.sort{appearance:none;-webkit-appearance:none;border:0;background:none;padding:0 16px 0 0;margin:0;
+    font-size:13px;color:var(--ink);cursor:pointer;text-align:right}
+  .sortwrap:after{content:"↓";position:absolute;right:0;top:0;font-size:13px;pointer-events:none}
+
+  /* Liste */
+  main{padding:0 0 calc(env(safe-area-inset-bottom) + 32px);max-width:800px;margin:0 auto}
+  .list{display:grid}
+  @media (min-width:700px){ .list{grid-template-columns:1fr 1fr;column-gap:0}
+    .it:nth-child(odd){border-right:1px solid var(--hair)} }
+  .it{padding:16px var(--pad) 22px;border-bottom:1px solid var(--rule);display:flex;flex-direction:column}
+  .top{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:12px;font-size:12px}
+  .top .n{font-weight:600}
+  .top .new{color:var(--red);font-weight:600;letter-spacing:.06em;margin-left:10px}
+  .top .sc{color:var(--muted)}
+  .top .sc b{font-size:22px;color:var(--ink);font-weight:700;margin-left:6px;letter-spacing:-.02em}
+  .img{display:block;aspect-ratio:3/2;background:var(--ph) center/cover no-repeat}
+  .price{font-size:32px;font-weight:700;letter-spacing:-.03em;margin-top:14px;line-height:1}
+  .dkk{font-size:13px;color:var(--muted);margin-top:6px}
+  .addr{font-size:13px;color:var(--muted);margin-top:2px}
+  .grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin-top:16px;border-top:1px solid var(--hair)}
+  .grid div{padding-top:8px;font-size:15px;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding-right:6px}
+  .grid small{display:block;font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:var(--faint);font-weight:400;margin-bottom:3px}
+  .feat{font-size:14px;margin-top:14px}
+  .warn{font-size:13px;color:var(--red);margin-top:6px}
+  .desc{font-size:14px;color:var(--muted);margin-top:12px;cursor:pointer;
+    display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+  .desc.open{-webkit-line-clamp:unset}
+  .act{display:flex;align-items:baseline;gap:20px;margin-top:16px;font-size:14px}
+  .act .go{font-weight:600;text-decoration:none}
+  .act button{border:0;background:none;padding:0;color:var(--faint);cursor:pointer}
+  .act button[aria-pressed=true]{color:var(--ink)}
+  .act .src{margin-left:auto;font-size:12px;color:var(--faint);text-align:right}
+  .empty{color:var(--muted);padding:40px var(--pad)}
+  .more{display:block;margin:20px var(--pad) 0;border:1px solid var(--rule);background:none;padding:11px 18px;font-size:14px;cursor:pointer}
+
+  /* Erklärung unten */
+  details.info{margin:28px var(--pad) 0;color:var(--muted);font-size:13px;border-top:1px solid var(--hair);padding-top:12px}
+  details.info summary{cursor:pointer;color:var(--ink)}
+
+  /* Login */
+  #lock{min-height:100vh;padding:calc(env(safe-area-inset-top) + 40px) var(--pad) 24px;max-width:480px}
+  #lock form{display:flex;flex-direction:column}
+  #lock p{color:var(--muted);margin:14px 0 28px;font-size:14px}
+  #lock input{font-size:17px;padding:10px 0;border:0;border-bottom:1px solid var(--rule);background:none;border-radius:0;outline:none}
+  #lock .open{margin-top:20px;border:0;background:var(--ink);color:var(--bg);padding:13px;font-size:15px;font-weight:600;cursor:pointer;border-radius:0}
+  .err{color:var(--red);font-size:14px;min-height:1.2em;margin-top:10px}
+  .hidden{display:none!important}
+</style>
+</head>
+<body>
+
+<section id="lock">
+  <form id="lockForm" autocomplete="on">
+    <div class="eyebrow">Apartments · Private overview</div>
+    <h1>Copenhejgen</h1>
+    <p>Please enter the password.</p>
+    <input id="pw" type="password" autocomplete="current-password" placeholder="Password" required>
+    <button class="open" type="submit">Open</button>
+    <div class="err" id="err"></div>
+  </form>
+</section>
+
+<div id="app" class="hidden">
+  <header class="hd">
+    <div class="eyebrow">Apartments · Private overview</div>
+    <h1>Copenhejgen</h1>
+    <div class="meta"><span id="meta"></span>
+      <span class="sortwrap"><select class="sort" id="sort" aria-label="Sort">
+        <option value="score">Best match</option>
+        <option value="price">Lowest price</option>
+        <option value="new">Newest</option>
+      </select></span></div>
+  </header>
+  <div class="bar">
+    <div class="chips" id="chips">
+      <button class="chip" data-f="furnished" aria-pressed="false">Furnished</button>
+      <button class="chip" data-f="balcony" aria-pressed="false">Balcony</button>
+      <button class="chip" data-f="fresh" aria-pressed="false">New</button>
+      <button class="chip" data-f="saved" aria-pressed="false">Saved</button>
+      <button class="chip" data-f="hidden" aria-pressed="false">Hidden</button>
+    </div>
+  </div>
+  <main>
+    <div class="list" id="list"></div>
+    <button class="more hidden" id="more">Show more</button>
+    <details class="info">
+      <summary>How are listings rated?</summary>
+      <p>Filters: max. €2,950 (DKK 22,000) per month including utilities, at least 2 rooms, no ground floor,
+      no student or shared housing, within Copenhagen/Frederiksberg. If a listing does not state utilities,
+      DKK 1,200 is added as an estimate (price marked with *).</p>
+      <p>Score: floor level and words like “lys”, “sydvendt”, “udsigt” (a proxy for “bright”), furnished,
+      balcony, size, neighbourhood, move-in Feb/Mar 2027, open-ended lease.
+      The page cannot reliably detect brightness, so the ranking is a shortlist, not a verdict.</p>
+      <p>Descriptions are machine-translated from Danish (offline model, quality varies).</p>
+      <p>Sources: EDC (including Boligportal listings) and Lejebolig. Updated three times a day.</p>
+      <div id="log"></div>
+    </details>
+  </main>
+</div>
+
+<script>
+const DKK_PER_EUR = 7.46;
+const PAGE = 24;
+const LS = { pw:'kbh.pw', saved:'kbh.saved', hidden:'kbh.hidden' };
+let DATA = null, shown = PAGE;
+const filters = { furnished:false, balcony:false, fresh:false, saved:false, hidden:false };
+const saved = new Set(JSON.parse(localStorage.getItem(LS.saved) || '[]'));
+const hidden = new Set(JSON.parse(localStorage.getItem(LS.hidden) || '[]'));
+
+const b64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+async function decrypt(blob, pw){
+  const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(pw), 'PBKDF2', false, ['deriveKey']);
+  const key = await crypto.subtle.deriveKey(
+    {name:'PBKDF2', salt:b64(blob.salt), iterations:blob.iter, hash:'SHA-256'},
+    base, {name:'AES-GCM', length:256}, false, ['decrypt']);
+  const pt = await crypto.subtle.decrypt({name:'AES-GCM', iv:b64(blob.iv)}, key, b64(blob.ct));
+  return JSON.parse(new TextDecoder().decode(pt));
+}
+async function load(pw){
+  const r = await fetch('data.enc?t=' + Date.now(), {cache:'no-store'});
+  if(!r.ok) throw new Error('data not found');
+  return decrypt(await r.json(), pw);
+}
+
+const fmt = n => n == null ? '–' : n.toLocaleString('en-GB');
+const eur = dkk => fmt(Math.round(dkk / DKK_PER_EUR / 10) * 10);
+const ordinal = n => n + (['th','st','nd','rd'][(n%100>10&&n%100<14)?0:(n%10<4?n%10:0)] || 'th');
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function ago(iso){
+  const m = Math.round((Date.now() - new Date(iso)) / 60000);
+  if(m < 60) return `${m} min ago`;
+  const h = Math.round(m / 60); if(h < 36) return `${h} h ago`;
+  return `${Math.round(h/24)} days ago`;
+}
+function dateEn(iso){ if(!iso) return null; return new Date(iso + 'T12:00:00').toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'}); }
+
+function card(x, i){
+  const floor = x.floor && /^\d+$/.test(x.floor) ? ordinal(+x.floor) : (x.floor ? esc(x.floor) : '–');
+  const feat = [];
+  if(x.furnished) feat.push('Furnished');
+  if(x.balcony) feat.push('Balcony');
+  (x.features||[]).forEach(f => feat.push(esc(f)));
+  if((x.reasons||[]).includes('bright (per text)')) feat.push('Bright (per text)');
+  if(x.available) feat.push('From ' + dateEn(x.available));
+  if(x.period) feat.push(esc(x.period));
+  (x.reasons||[]).filter(r => /^lease until|^open-ended/.test(r)).forEach(r => feat.push(esc(r)));
+  const warns = (x.warnings||[]).filter(w => w !== 'utilities estimated').map(esc);
+  const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
+  const isSaved = saved.has(x.id), isHidden = hidden.has(x.id);
+  const addr = (x.address || x.title || '').trim();
+  return `<article class="it" data-id="${esc(x.id)}">
+    <div class="top"><span><span class="n">${String(i + 1).padStart(2, '0')}</span>${x.new ? '<span class="new">NEW</span>' : ''}</span>
+      <span class="sc">Score<b>${x.score}</b></span></div>
+    <a class="img" href="${esc(x.url)}" target="_blank" rel="noopener noreferrer"
+       style="background-image:url('${esc(x.image || '')}')" aria-label="Open listing"></a>
+    <div class="price">€${eur(x.total)}</div>
+    <div class="dkk">DKK ${fmt(x.total)} per month incl. utilities${x.utilities_estimated ? '*' : ''}</div>
+    ${addr ? `<div class="addr">${esc(addr)}${x.zip ? ', ' + esc(x.zip) : ''}</div>` : ''}
+    <div class="grid">
+      <div><small>Area</small>${esc(x.area || '–')}</div>
+      <div><small>Rooms</small>${x.rooms ?? '–'}</div>
+      <div><small>Size</small>${x.m2 ? x.m2 + ' m²' : '–'}</div>
+      <div><small>Floor</small>${floor}</div>
+    </div>
+    ${feat.length ? `<div class="feat">${feat.map(cap).join(' — ')}</div>` : ''}
+    ${warns.length ? `<div class="warn">${warns.map(cap).join(' · ')}</div>` : ''}
+    ${x.description ? `<div class="desc">${esc(x.description)}</div>` : ''}
+    <div class="act">
+      <a class="go" href="${esc(x.url)}" target="_blank" rel="noopener noreferrer">Open listing →</a>
+      <button data-act="save" aria-pressed="${isSaved}">${isSaved ? 'Saved' : 'Save'}</button>
+      <button data-act="hide" aria-pressed="${isHidden}">${isHidden ? 'Show again' : 'Hide'}</button>
+      <span class="src">${esc(x.source)} · ${ago(x.first_seen)}</span>
+    </div>
+  </article>`;
+}
+
+function visible(){
+  let r = DATA.results.slice();
+  if(filters.hidden) r = r.filter(x => hidden.has(x.id)); else r = r.filter(x => !hidden.has(x.id));
+  if(filters.saved) r = r.filter(x => saved.has(x.id));
+  if(filters.furnished) r = r.filter(x => x.furnished);
+  if(filters.balcony) r = r.filter(x => x.balcony);
+  if(filters.fresh) r = r.filter(x => x.new);
+  const s = document.getElementById('sort').value;
+  if(s === 'price') r.sort((a,b) => a.total - b.total);
+  if(s === 'new') r.sort((a,b) => new Date(b.first_seen) - new Date(a.first_seen));
+  return r;
+}
+function render(){
+  const r = visible();
+  const list = document.getElementById('list');
+  list.innerHTML = r.length ? r.slice(0, shown).map(card).join('') :
+    '<div class="empty">No matches with these filters.</div>';
+  document.getElementById('more').classList.toggle('hidden', r.length <= shown);
+  const newCount = DATA.results.filter(x => x.new).length;
+  document.getElementById('meta').textContent =
+    `${fmt(r.length)} matches · ${newCount} new · ${ago(DATA.updated)}`;
+}
+
+document.getElementById('chips').addEventListener('click', e => {
+  const f = e.target.dataset?.f; if(!f) return;
+  filters[f] = !filters[f]; e.target.setAttribute('aria-pressed', filters[f]); shown = PAGE; render();
+});
+document.getElementById('sort').addEventListener('change', () => { shown = PAGE; render(); });
+document.getElementById('more').addEventListener('click', () => { shown += PAGE; render(); });
+document.getElementById('list').addEventListener('click', e => {
+  const act = e.target.closest('[data-act]'); if(act){
+    const id = act.closest('.it').dataset.id;
+    if(act.dataset.act === 'save'){ saved.has(id) ? saved.delete(id) : saved.add(id);
+      localStorage.setItem(LS.saved, JSON.stringify([...saved])); }
+    if(act.dataset.act === 'hide'){ hidden.has(id) ? hidden.delete(id) : hidden.add(id);
+      localStorage.setItem(LS.hidden, JSON.stringify([...hidden])); }
+    render(); return;
+  }
+  const d = e.target.closest('.desc'); if(d) d.classList.toggle('open');
+});
+
+async function unlock(pw, silent){
+  try{
+    DATA = await load(pw);
+    localStorage.setItem(LS.pw, pw);
+    document.getElementById('lock').classList.add('hidden');
+    document.getElementById('app').classList.remove('hidden');
+    document.getElementById('log').innerHTML =
+      '<p>Last run:</p><pre style="white-space:pre-wrap;font-size:11px">' + esc((DATA.log||[]).join('\n')) + '</pre>';
+    render();
+  }catch(err){
+    if(!silent) document.getElementById('err').textContent =
+      err.name === 'OperationError' ? 'Wrong password.' : 'Error: ' + err.message;
+    localStorage.removeItem(LS.pw);
+  }
+}
+document.getElementById('lockForm').addEventListener('submit', e => {
+  e.preventDefault(); unlock(document.getElementById('pw').value.trim());
+});
+const pre = new URLSearchParams(location.hash.slice(1)).get('k');
+if(pre){ history.replaceState(null, '', location.pathname); unlock(pre); }
+else if(localStorage.getItem(LS.pw)) unlock(localStorage.getItem(LS.pw), true);
+document.addEventListener('visibilitychange', () => {
+  if(document.visibilityState === 'visible' && DATA && localStorage.getItem(LS.pw))
+    load(localStorage.getItem(LS.pw)).then(d => { DATA = d; render(); }).catch(()=>{});
+});
+</script>
+<script src="cinema.js"></script>
+</body>
+</html>
